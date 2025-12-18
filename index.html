@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Yiğit'in Dev Avrupa Simülatörü (98 Takım)</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0b0e11; color: #e0e0e0; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 98%; max-width: 1300px; background: #1a1d21; padding: 20px; border-radius: 12px; border: 1px solid #333; }
+        .nav-tabs { display: flex; gap: 5px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+        .tab-btn { padding: 8px 15px; cursor: pointer; border: none; background: #3d195d; color: white; border-radius: 4px; font-weight: bold; font-size: 13px; }
+        .tab-btn.active { background: #00ff85; color: #3d195d; }
+        .action-btns { margin-bottom: 20px; display: flex; gap: 10px; justify-content: center; padding-top: 10px; border-top: 1px solid #333; }
+        button.sim-btn { padding: 12px 25px; font-size: 16px; background: #ff0055; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 8px; text-align: center; border-bottom: 1px solid #2a2a2a; }
+        th { background: #25282c; color: #00ff85; position: sticky; top: 0; }
+        .score-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 5px; margin-top: 20px; max-height: 400px; overflow-y: auto; padding: 10px; background: #0b0e11; border-radius: 8px; }
+        .score-item { background: #25282c; padding: 5px; border-radius: 3px; font-size: 11px; border-left: 2px solid #00ff85; }
+        .hidden { display: none; }
+        .top-four { background: rgba(0, 255, 133, 0.05); }
+        .relegation { background: rgba(255, 0, 85, 0.05); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 style="text-align: center; color: #00ff85; margin: 10px 0;">🌍 Avrupa 5 Büyük Lig (Full Versiyon)</h1>
+        
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchLeague('PL')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier Lig (20)</button>
+            <button class="tab-btn" onclick="switchLeague('LL')">🇪🇸 La Liga (20)</button>
+            <button class="tab-btn" onclick="switchLeague('SA')">🇮🇹 Serie A (20)</button>
+            <button class="tab-btn" onclick="switchLeague('BL')">🇩🇪 Bundesliga (18)</button>
+            <button class="tab-btn" onclick="switchLeague('L1')">🇫🇷 Ligue 1 (20)</button>
+        </div>
+
+        <div class="action-btns">
+            <button class="sim-btn" onclick="simulateAll()">TÜM AVRUPA'YI OYNAT</button>
+            <button class="tab-btn" style="background: #2196F3;" onclick="toggleDetails()">Maçları Göster/Gizle</button>
+        </div>
+
+        <div id="league-content">
+            <h2 id="league-title" style="text-align: center;">Premier Lig</h2>
+            <div style="max-height: 600px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AG</th><th>YG</th><th>AV</th><th>P</th></tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr><td colspan="10">Kanka tüm ligleri simüle etmek için yukarıdaki kırmızı butona bas!</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="details-container" class="hidden">
+                <h3 style="text-align: center;">Haftalık Sonuçlar</h3>
+                <div id="score-details" class="score-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLeague = 'PL';
+        const leagueData = {
+            PL: { name: "Premier Lig", teams: [
+                {name: "Man City", p: 94, big: true}, {name: "Arsenal", p: 92, big: true}, {name: "Liverpool", p: 91, big: true}, {name: "Chelsea", p: 86, big: true}, {name: "Aston Villa", p: 85, big: false}, {name: "Tottenham", p: 84, big: true}, {name: "Newcastle", p: 83, big: false}, {name: "Man United", p: 82, big: true}, {name: "Brighton", p: 81, big: false}, {name: "West Ham", p: 79, big: false}, {name: "Brentford", p: 77, big: false}, {name: "Fulham", p: 77, big: false}, {name: "Bournemouth", p: 76, big: false}, {name: "Crystal Palace", p: 76, big: false}, {name: "Wolves", p: 75, big: false}, {name: "Everton", p: 74, big: false}, {name: "Nottm Forest", p: 74, big: false}, {name: "Leicester", p: 73, big: false}, {name: "Ipswich", p: 71, big: false}, {name: "Southampton", p: 71, big: false}
+            ]},
+            LL: { name: "La Liga", teams: [
+                {name: "Real Madrid", p: 94, big: true}, {name: "Barcelona", p: 92, big: true}, {name: "Atl. Madrid", p: 89, big: true}, {name: "Girona", p: 83, big: false}, {name: "Sociedad", p: 82, big: false}, {name: "Ath. Bilbao", p: 82, big: false}, {name: "Villarreal", p: 81, big: false}, {name: "Betis", p: 80, big: false}, {name: "Valencia", p: 78, big: false}, {name: "Osasuna", p: 77, big: false}, {name: "Sevilla", p: 77, big: false}, {name: "Celta Vigo", p: 76, big: false}, {name: "Alaves", p: 75, big: false}, {name: "Rayo Vallecano", p: 75, big: false}, {name: "Las Palmas", p: 74, big: false}, {name: "Getafe", p: 74, big: false}, {name: "Mallorca", p: 74, big: false}, {name: "Leganes", p: 72, big: false}, {name: "Valladolid", p: 71, big: false}, {name: "Espanyol", p: 71, big: false}
+            ]},
+            SA: { name: "Serie A", teams: [
+                {name: "Inter", p: 93, big: true}, {name: "Juventus", p: 90, big: true}, {name: "Milan", p: 88, big: true}, {name: "Napoli", p: 87, big: true}, {name: "Atalanta", p: 86, big: false}, {name: "Roma", p: 84, big: false}, {name: "Lazio", p: 83, big: false}, {name: "Fiorentina", p: 82, big: false}, {name: "Bologna", p: 80, big: false}, {name: "Torino", p: 78, big: false}, {name: "Monza", p: 76, big: false}, {name: "Genoa", p: 76, big: false}, {name: "Udinese", p: 75, big: false}, {name: "Parma", p: 74, big: false}, {name: "Cagliari", p: 74, big: false}, {name: "Verona", p: 73, big: false}, {name: "Lecce", p: 73, big: false}, {name: "Empoli", p: 72, big: false}, {name: "Venezia", p: 71, big: false}, {name: "Como", p: 71, big: false}
+            ]},
+            BL: { name: "Bundesliga", teams: [
+                {name: "B. München", p: 94, big: true}, {name: "Leverkusen", p: 91, big: true}, {name: "Dortmund", p: 88, big: true}, {name: "RB Leipzig", p: 87, big: true}, {name: "Stuttgart", p: 84, big: false}, {name: "Frankfurt", p: 82, big: false}, {name: "Hoffenheim", p: 78, big: false}, {name: "Freiburg", p: 78, big: false}, {name: "Wolfsburg", p: 78, big: false}, {name: "Mönchengladbach", p: 77, big: false}, {name: "Werder Bremen", p: 76, big: false}, {name: "Augsburg", p: 75, big: false}, {name: "Mainz 05", p: 75, big: false}, {name: "Heidenheim", p: 74, big: false}, {name: "Union Berlin", p: 74, big: false}, {name: "Bochum", p: 72, big: false}, {name: "St. Pauli", p: 71, big: false}, {name: "Holstein Kiel", p: 70, big: false}
+            ]},
+            L1: { name: "Ligue 1", teams: [
+                {name: "PSG", p: 93, big: true}, {name: "Monaco", p: 86, big: true}, {name: "Marseille", p: 85, big: true}, {name: "Lyon", p: 84, big: true}, {name: "Lille", p: 83, big: false}, {name: "Lens", p: 82, big: false}, {name: "Nice", p: 81, big: false}, {name: "Rennes", p: 80, big: false}, {name: "Reims", p: 77, big: false}, {name: "Brest", p: 77, big: false}, {name: "Toulouse", p: 76, big: false}, {name: "Montpellier", p: 75, big: false}, {name: "Strasbourg", p: 75, big: false}, {name: "Nantes", p: 74, big: false}, {name: "Le Havre", p: 73, big: false}, {name: "Auxerre", p: 72, big: false}, {name: "Angers", p: 71, big: false}, {name: "St-Etienne", p: 71, big: false}
+            ]}
+        };
+
+        let db = { PL: {}, LL: {}, SA: {}, BL: {}, L1: {} };
+
+        function switchLeague(id) {
+            currentLeague = id;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('league-title').innerText = leagueData[id].name;
+            updateUI();
+        }
+
+        function playMatch(t1, t2) {
+            const goals = [0, 0, 1, 1, 1, 2, 2];
+            let s1 = goals[Math.floor(Math.random() * goals.length)];
+            let s2 = goals[Math.floor(Math.random() * goals.length)];
+            const diff = t1.p - t2.p;
+            if (t1.big && !t2.big && diff > 8) { if(s2 > s1) s2 = s1; if(Math.random() > 0.45) s1++; }
+            if (t2.big && !t1.big && diff < -8) { if(s1 > s2) s1 = s2; if(Math.random() > 0.45) s2++; }
+            if (s1 > 3) s1 = 3; if (s2 > 3) s2 = 3;
+            if (Math.random() > 0.99) { s1 = 3; s2 = 2; } // Nadir 3-2 skoru
+            return { s1, s2 };
+        }
+
+        function simulateAll() {
+            for (let key in leagueData) {
+                let teams = leagueData[key].teams.map(t => ({ ...t, g:0, b:0, m:0, ag:0, yg:0, pts:0, o:0 }));
+                let matches = [];
+                for (let i = 0; i < teams.length; i++) {
+                    for (let j = 0; j < teams.length; j++) {
+                        if (i === j) continue;
+                        let res = playMatch(teams[i], teams[j]);
+                        matches.push(`${teams[i].name} ${res.s1}-${res.s2} ${teams[j].name}`);
+                        teams[i].o++; teams[j].o++; teams[i].ag += res.s1; teams[i].yg += res.s2;
+                        teams[j].ag += res.s2; teams[j].yg += res.s1;
+                        if (res.s1 > res.s2) { teams[i].pts += 3; teams[i].g++; tableChange(teams, i, j); }
+                        else if (res.s1 < res.s2) { teams[j].pts += 3; teams[j].g++; tableChange(teams, j, i); }
+                        else { teams[i].pts += 1; teams[j].pts += 1; teams[i].b++; teams[j].b++; }
+                    }
+                }
+                teams.sort((a, b) => b.pts - a.pts || (b.ag - b.yg) - (a.ag - a.yg));
+                db[key] = { table: teams, matches: matches };
+            }
+            updateUI();
+            alert("Vay be Yiğit! 5 ligde toplam binlerce maç simüle edildi. Avrupa'nın kralı belli oldu!");
+        }
+
+        function tableChange(t, win, lose) { t[win].o; t[lose].m++; }
+
+        function updateUI() {
+            let data = db[currentLeague];
+            if (!data || !data.table) return;
+            let html = "";
+            data.table.forEach((t, i) => {
+                let rowClass = i < 4 ? "class='top-four'" : (i > data.table.length - 4 ? "class='relegation'" : "");
+                html += `<tr ${rowClass}><td>${i+1}</td><td>${t.name}</td><td>${t.o}</td><td>${t.g}</td><td>${t.b}</td><td>${t.m}</td><td>${t.ag}</td><td>${t.yg}</td><td>${t.ag-t.yg}</td><td><b>${t.pts}</b></td></tr>`;
+            });
+            document.getElementById('table-body').innerHTML = html;
+            document.getElementById('score-details').innerHTML = data.matches.map(m => `<div class="score-item">${m}</div>`).join("");
+        }
+
+        function toggleDetails() { document.getElementById('details-container').classList.toggle('hidden'); }
+    </script>
+</body>
+</html>
+
